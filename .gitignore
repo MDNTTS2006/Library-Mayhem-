@@ -11,3 +11,7 @@ Thumbs.db
 
 # logs
 *.log
+.env
+coverage/
+uploads/*/*
+!uploads/*/.gitkeep
