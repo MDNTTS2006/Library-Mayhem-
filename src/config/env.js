@@ -1,12 +1,14 @@
 // Loads .env once and fails fast when a required key is missing.
 require('dotenv').config({ quiet: true });
 
+// On Render one DATABASE_URL replaces the five DB_ keys.
+const databaseUrl = process.env.DATABASE_URL;
+const urlParts = databaseUrl ? new URL(databaseUrl) : null;
+
 const REQUIRED = [
-  'DB_HOST',
-  'DB_PORT',
-  'DB_NAME',
-  'DB_USER',
-  'DB_PASSWORD',
+  ...(databaseUrl
+    ? []
+    : ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD']),
   'HUB_API_KEY',
   'JWT_SECRET',
   'CORS_ORIGINS',
@@ -28,11 +30,19 @@ module.exports = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1h',
   corsOrigins: process.env.CORS_ORIGINS,
-  db: {
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT),
-    name: process.env.DB_NAME,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-  },
+  db: urlParts
+    ? {
+        host: urlParts.hostname,
+        port: Number(urlParts.port) || 5432,
+        name: urlParts.pathname.slice(1),
+        user: decodeURIComponent(urlParts.username),
+        password: decodeURIComponent(urlParts.password),
+      }
+    : {
+        host: process.env.DB_HOST,
+        port: Number(process.env.DB_PORT),
+        name: process.env.DB_NAME,
+        user: process.env.DB_USER,
+        password: process.env.DB_PASSWORD,
+      },
 };
